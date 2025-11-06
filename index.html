@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<title>Slider Alternatives Demo</title>
+	<style>
+		* {
+			margin: 0;
+			padding: 0;
+			box-sizing: border-box;
+		}
+
+		body {
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+			background: #1a1a1a;
+			color: #e0e0e0;
+			padding: 20px;
+			min-height: 100vh;
+		}
+
+		.grid {
+			display: grid;
+			grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+			gap: 20px;
+			max-width: 100%;
+		}
+
+		.cell {
+			background: #222;
+			border: 1px solid #333;
+			padding: 15px;
+			display: flex;
+			flex-direction: column;
+			min-height: 150px;
+		}
+
+		.cell-header {
+			font-size: 12px;
+			margin-bottom: 10px;
+			color: #aaa;
+		}
+
+		.cell-interactive {
+			flex: 1;
+			position: relative;
+			background: #1a1a1a;
+			border: 1px solid #333;
+			cursor: pointer;
+			user-select: none;
+		}
+
+		.cell-value {
+			margin-top: 10px;
+			font-size: 14px;
+			font-family: 'Courier New', monospace;
+			color: #ccc;
+		}
+
+		/* Grid spans */
+		.cell-1x1 { grid-column: span 1; grid-row: span 1; }
+		.cell-2x1 { grid-column: span 2; grid-row: span 1; }
+		.cell-1x2 { grid-column: span 1; grid-row: span 2; }
+		.cell-2x2 { grid-column: span 2; grid-row: span 2; }
+		.cell-2x4 { grid-column: span 2; grid-row: span 4; }
+		.cell-2x6 { grid-column: span 2; grid-row: span 6; }
+		.cell-3x1 { grid-column: span 3; grid-row: span 1; }
+		.cell-3x2 { grid-column: span 3; grid-row: span 2; }
+		.cell-3x3 { grid-column: span 3; grid-row: span 3; }
+		.cell-3x4 { grid-column: span 3; grid-row: span 4; }
+		.cell-3x6 { grid-column: span 3; grid-row: span 6; }
+		.cell-4x2 { grid-column: span 4; grid-row: span 2; }
+		.cell-4x3 { grid-column: span 4; grid-row: span 3; }
+		.cell-4x4 { grid-column: span 4; grid-row: span 4; }
+		.cell-6x6 { grid-column: span 6; grid-row: span 6; }
+
+		/* Control-specific styles */
+		.strip {
+			width: 100%;
+			height: 40px;
+			position: relative;
+		}
+
+		.strip-track {
+			width: 100%;
+			height: 4px;
+			background: #333;
+			position: absolute;
+			top: 50%;
+			transform: translateY(-50%);
+		}
+
+		.strip-handle {
+			width: 20px;
+			height: 20px;
+			background: #e0e0e0;
+			border: 1px solid #333;
+			position: absolute;
+			top: 50%;
+			transform: translate(-50%, -50%);
+			border-radius: 2px;
+		}
+
+		.fader {
+			width: 40px;
+			height: 100%;
+			position: relative;
+			margin: 0 auto;
+		}
+
+		.fader-track {
+			width: 4px;
+			height: 100%;
+			background: #333;
+			position: absolute;
+			left: 50%;
+			transform: translateX(-50%);
+		}
+
+		.fader-handle {
+			width: 30px;
+			height: 20px;
+			background: #e0e0e0;
+			border: 1px solid #333;
+			position: absolute;
+			left: 50%;
+			transform: translateX(-50%);
+			border-radius: 2px;
+		}
+
+		.gradient-bar {
+			width: 100%;
+			height: 100%;
+			background: linear-gradient(to right, #1a1a1a, #e0e0e0);
+			position: relative;
+			cursor: crosshair;
+		}
+
+		.gradient-marker {
+			width: 2px;
+			height: 100%;
+			position: absolute;
+			top: 0;
+			transition: background 0.1s ease;
+		}
+
+		.gradient-marker.flash {
+			box-shadow: 0 0 10px currentColor;
+		}
+
+		.shape-container {
+			width: 100%;
+			height: 100%;
+			position: relative;
+		}
+
+		.shape {
+			position: absolute;
+			border: 2px solid #e0e0e0;
+			background: rgba(224, 224, 224, 0.2);
+			transition: background 0.1s ease, border-color 0.1s ease;
+		}
+
+		.shape.flash {
+			background: rgba(224, 224, 224, 0.5);
+			border-color: #fff;
+			box-shadow: 0 0 15px rgba(255, 255, 255, 0.5);
+		}
+
+		.shape-overlap {
+			position: absolute;
+			background: rgba(255, 255, 255, 0.6);
+			border: 2px solid #fff;
+			pointer-events: none;
+		}
+
+		.knob {
+			width: 80px;
+			height: 80px;
+			border-radius: 50%;
+			border: 2px solid #333;
+			background: #1a1a1a;
+			position: relative;
+			margin: 0 auto;
+			cursor: grab;
+		}
+
+		.knob:active {
+			cursor: grabbing;
+		}
+
+		.knob-indicator {
+			width: 3px;
+			height: 20px;
+			background: #e0e0e0;
+			position: absolute;
+			top: 5px;
+			left: 50%;
+			transform-origin: bottom center;
+			transform: translateX(-50%);
+		}
+
+		.ring {
+			width: 100px;
+			height: 100px;
+			border-radius: 50%;
+			border: 3px solid #333;
+			position: relative;
+			margin: 0 auto;
+		}
+
+		.ring-fill {
+			stroke: none;
+		}
+
+		.ring-handle {
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: #e0e0e0;
+			border: 2px solid #333;
+			position: absolute;
+			transform: translate(-50%, -50%);
+		}
+
+		.resize-circle {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.resize-circle-shape {
+			border: 2px solid #e0e0e0;
+			border-radius: 50%;
+			background: rgba(224, 224, 224, 0.1);
+			position: absolute;
+		}
+
+		.resize-handle {
+			width: 12px;
+			height: 12px;
+			background: #e0e0e0;
+			border: 2px solid #333;
+			border-radius: 50%;
+			position: absolute;
+			cursor: nwse-resize;
+		}
+
+		.xy-pad {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			border: 1px solid #333;
+		}
+
+		.xy-point {
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: #e0e0e0;
+			border: 2px solid #333;
+			position: absolute;
+			transform: translate(-50%, -50%);
+			z-index: 2;
+		}
+
+		.xy-line {
+			stroke: #666;
+			stroke-width: 1;
+			stroke-dasharray: 2 2;
+		}
+
+		.boundary-box {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			border: 1px solid #333;
+		}
+
+		.boundary-point {
+			width: 10px;
+			height: 10px;
+			background: #e0e0e0;
+			border: 1px solid #333;
+			position: absolute;
+			transform: translate(-50%, -50%);
+		}
+
+		.radial {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		.radial-center {
+			width: 8px;
+			height: 8px;
+			background: #333;
+			border-radius: 50%;
+			position: absolute;
+			z-index: 2;
+		}
+
+		.radial-circle {
+			stroke: #333;
+		}
+
+		.radial-point {
+			width: 10px;
+			height: 10px;
+			background: #e0e0e0;
+			border: 1px solid #333;
+			border-radius: 50%;
+			position: absolute;
+			transform: translate(-50%, -50%);
+			z-index: 3;
+		}
+
+
+		.counter {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			height: 100%;
+			font-size: 48px;
+			cursor: pointer;
+		}
+
+		.counter-dots {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			height: 100%;
+			gap: 8px;
+			flex-wrap: wrap;
+			cursor: pointer;
+		}
+
+		.counter-dot {
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: #333;
+			border: 1px solid #444;
+		}
+
+		.counter-dot.active {
+			background: #e0e0e0;
+		}
+
+		.grid-activation {
+			display: grid;
+			grid-template-columns: repeat(5, 1fr);
+			grid-template-rows: repeat(5, 1fr);
+			gap: 2px;
+			width: 100%;
+			height: 100%;
+		}
+
+		.grid-cell {
+			background: #333;
+			border: 1px solid #444;
+			cursor: pointer;
+			transition: background 0.2s ease, opacity 0.2s ease;
+		}
+
+		.grid-cell.active {
+			background: #e0e0e0;
+		}
+
+		.grid-cell.active.lit {
+			opacity: 1;
+			background: #fff;
+			box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+		}
+
+		.step-sequencer {
+			display: flex;
+			align-items: center;
+			justify-content: space-around;
+			height: 100%;
+			padding: 10px;
+		}
+
+		.step {
+			width: 30px;
+			height: 60px;
+			background: #333;
+			border: 2px solid #444;
+			cursor: pointer;
+			transition: background 0.1s ease;
+		}
+
+		.step.active {
+			background: #e0e0e0;
+		}
+
+		.step.current {
+			background: #999;
+		}
+
+		.step.current.active {
+			background: #fff;
+		}
+
+		.step.lit {
+			background: #fff;
+			box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+		}
+
+		.transfer-container {
+			display: flex;
+			height: 100%;
+			gap: 20px;
+		}
+
+		.transfer-pile {
+			flex: 1;
+			border: 1px solid #333;
+			position: relative;
+			min-height: 100px;
+			display: grid;
+			grid-template-columns: repeat(3, 1fr);
+			grid-template-rows: repeat(3, 1fr);
+			gap: 2px;
+			padding: 2px;
+		}
+
+		.transfer-object {
+			background: #e0e0e0;
+			border: 1px solid #333;
+			cursor: move;
+		}
+
+		.patch-container {
+			width: 100%;
+			height: 100%;
+			position: relative;
+		}
+
+		.patch-input, .patch-output {
+			width: 20px;
+			height: 20px;
+			border-radius: 50%;
+			border: 2px solid #333;
+			background: #1a1a1a;
+			position: absolute;
+			transition: background 0.2s;
+		}
+
+		.patch-input.selected, .patch-output.selected {
+			background: #e0e0e0;
+		}
+
+		.patch-input {
+			left: 10px;
+		}
+
+		.patch-output {
+			right: 10px;
+		}
+
+		.patch-cable {
+			stroke: #e0e0e0;
+			stroke-width: 2;
+			fill: none;
+		}
+
+		.stack-container {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			display: flex;
+			align-items: flex-end;
+			justify-content: center;
+		}
+
+		.stack-item {
+			width: 50px;
+			height: 20px;
+			background: #e0e0e0;
+			border: 1px solid #333;
+			margin-bottom: 2px;
+			cursor: move;
+		}
+
+		.stack-pool {
+			position: absolute;
+			top: 0;
+			right: 0;
+			width: 60px;
+			height: 100%;
+			border: 1px solid #333;
+		}
+
+		.envelope {
+			width: 100%;
+			height: 100%;
+			position: relative;
+		}
+
+		.envelope-line {
+			stroke: #333;
+			stroke-width: 1;
+			fill: none;
+		}
+
+		.envelope-point {
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background: #e0e0e0;
+			border: 2px solid #333;
+			position: absolute;
+			transform: translate(-50%, -50%);
+			cursor: move;
+		}
+
+		.spectrum {
+			display: flex;
+			align-items: flex-end;
+			justify-content: space-around;
+			height: 100%;
+			padding: 10px;
+		}
+
+		.spectrum-bar {
+			width: 8px;
+			background: #e0e0e0;
+			border: 1px solid #333;
+			cursor: ns-resize;
+		}
+
+		.two-point {
+			width: 100%;
+			height: 100%;
+			position: relative;
+			border: 1px solid #333;
+		}
+
+		.two-point-dot {
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: #e0e0e0;
+			border: 2px solid #333;
+			position: absolute;
+			transform: translate(-50%, -50%);
+			cursor: move;
+		}
+
+		.two-point-line {
+			stroke: #666;
+			stroke-width: 1;
+			stroke-dasharray: 4 4;
+		}
+
+		.path-container {
+			width: 100%;
+			height: 100%;
+			position: relative;
+		}
+
+		#path20-svg {
+			position: absolute;
+			top: 0;
+			left: 0;
+		}
+
+		.path-line {
+			stroke: #333;
+			stroke-width: 2;
+			fill: none;
+		}
+
+		.path-progress {
+			stroke: #e0e0e0;
+			stroke-width: 2;
+			fill: none;
+		}
+
+		.path-handle {
+			width: 12px;
+			height: 12px;
+			border-radius: 50%;
+			background: #e0e0e0;
+			border: 2px solid #333;
+			position: absolute;
+			transform: translate(-50%, -50%);
+			cursor: move;
+			pointer-events: none;
+		}
+	</style>
+</head>
+<body>
+	<div class="grid">
+		<!-- 1. Touch Strip -->
+		<div class="cell cell-2x1">
+			<div class="cell-header">1. Touch Strip</div>
+			<div class="cell-interactive">
+				<div class="strip" id="strip1">
+					<div class="strip-track"></div>
+					<div class="strip-handle" id="strip1-handle"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value1">0.00</div>
+		</div>
+
+		<!-- 2. Vertical Fader -->
+		<div class="cell cell-1x3">
+			<div class="cell-header">2. Vertical Fader</div>
+			<div class="cell-interactive">
+				<div class="fader" id="fader2">
+					<div class="fader-track"></div>
+					<div class="fader-handle" id="fader2-handle"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value2">0.00</div>
+		</div>
+
+		<!-- 3. Color Gradient Selector -->
+		<div class="cell cell-2x2">
+			<div class="cell-header">3. Color Gradient Selector</div>
+			<div class="cell-interactive">
+				<div class="gradient-bar" id="gradient3">
+					<div class="gradient-marker" id="gradient3-marker"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value3">0.00</div>
+		</div>
+
+		<!-- 4. Overlapping Shapes -->
+		<div class="cell cell-2x4">
+			<div class="cell-header">4. Overlapping Shapes</div>
+			<div class="cell-interactive">
+				<div class="shape-container" id="shapes4">
+					<div class="shape" id="shape4-base" style="width: 120px; height: 120px; left: 50%; top: 50%; transform: translate(-50%, -50%);"></div>
+					<div class="shape" id="shape4-drag" style="width: 100px; height: 100px; border-radius: 50%; cursor: move;"></div>
+					<div class="shape-overlap" id="shape4-overlap"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value4">0.00</div>
+		</div>
+
+		<!-- 5. Rotary Knob -->
+		<div class="cell cell-2x2">
+			<div class="cell-header">5. Rotary Knob</div>
+			<div class="cell-interactive">
+				<div class="knob" id="knob5">
+					<div class="knob-indicator" id="knob5-indicator"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value5">0.00</div>
+		</div>
+
+		<!-- 6. Circular Progress Ring -->
+		<div class="cell cell-2x2">
+			<div class="cell-header">6. Circular Progress Ring</div>
+			<div class="cell-interactive">
+				<div class="ring" id="ring6">
+					<svg width="100%" height="100%" style="position: absolute; top: 0; left: 0;">
+						<path id="ring6-arc" class="ring-fill" fill="#e0e0e0" opacity="0.3"></path>
+					</svg>
+					<div class="ring-handle" id="ring6-handle"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value6">0.00</div>
+		</div>
+
+		<!-- 7. Resizable Circle -->
+		<div class="cell cell-3x6">
+			<div class="cell-header">7. Resizable Circle</div>
+			<div class="cell-interactive">
+				<div class="resize-circle" id="resize7">
+					<div class="resize-circle-shape" id="resize7-shape"></div>
+					<div class="resize-handle" id="resize7-handle"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value7">0.00</div>
+		</div>
+
+		<!-- 8. XY Pad -->
+		<div class="cell cell-3x4">
+			<div class="cell-header">8. XY Pad</div>
+			<div class="cell-interactive">
+				<div class="xy-pad" id="xypad8">
+					<svg width="100%" height="100%" style="position: absolute; top: 0; left: 0; z-index: 1;">
+						<line class="xy-line" id="xypad8-line-x"></line>
+						<line class="xy-line" id="xypad8-line-y"></line>
+					</svg>
+					<div class="xy-point" id="xypad8-point"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value8">0.00</div>
+		</div>
+
+		<!-- 10. Radial Distance -->
+		<div class="cell cell-2x3">
+			<div class="cell-header">10. Radial Distance</div>
+			<div class="cell-interactive">
+				<div class="radial" id="radial10">
+					<svg width="100%" height="100%" style="position: absolute; top: 0; left: 0;">
+						<circle id="radial10-circle" class="radial-circle" fill="none" stroke="#333" stroke-width="2"></circle>
+					</svg>
+					<div class="radial-center"></div>
+					<div class="radial-point" id="radial10-point"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value10">0.00</div>
+		</div>
+
+		<!-- 11. Incremental Counter -->
+		<div class="cell cell-1x1">
+			<div class="cell-header">11. Incremental Counter</div>
+			<div class="cell-interactive">
+				<div class="counter" id="counter11">0</div>
+			</div>
+			<div class="cell-value" id="value11">0.00</div>
+		</div>
+
+		<!-- 11b. Incremental Counter (Dots) -->
+		<div class="cell cell-1x1">
+			<div class="cell-header">11b. Incremental Counter (Dots)</div>
+			<div class="cell-interactive">
+				<div class="counter-dots" id="counter11b"></div>
+			</div>
+			<div class="cell-value" id="value11b">0.00</div>
+		</div>
+
+		<!-- 12. Grid Activation -->
+		<div class="cell cell-3x3">
+			<div class="cell-header">12. Grid Activation</div>
+			<div class="cell-interactive">
+				<div class="grid-activation" id="grid12"></div>
+			</div>
+			<div class="cell-value" id="value12">0.00</div>
+		</div>
+
+		<!-- 13. Step Sequencer -->
+		<div class="cell cell-3x1">
+			<div class="cell-header">13. Step Sequencer</div>
+			<div class="cell-interactive">
+				<div class="step-sequencer" id="steps13"></div>
+			</div>
+			<div class="cell-value" id="value13">0.00</div>
+		</div>
+
+		<!-- 14. Object Transfer -->
+		<div class="cell cell-4x4">
+			<div class="cell-header">14. Object Transfer</div>
+			<div class="cell-interactive">
+				<div class="transfer-container" id="transfer14">
+					<div class="transfer-pile" id="transfer14-unused"></div>
+					<div class="transfer-pile" id="transfer14-used"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value14">0.00</div>
+		</div>
+
+		<!-- 15. Connection Patching -->
+		<div class="cell cell-2x6">
+			<div class="cell-header">15. Connection Patching</div>
+			<div class="cell-interactive">
+				<div class="patch-container" id="patch15">
+					<svg width="100%" height="100%" style="position: absolute; top: 0; left: 0;"></svg>
+				</div>
+			</div>
+			<div class="cell-value" id="value15">0.00</div>
+		</div>
+
+		<!-- 17. Envelope Point -->
+		<div class="cell cell-3x3">
+			<div class="cell-header">17. Envelope Point</div>
+			<div class="cell-interactive">
+				<div class="envelope" id="envelope17">
+					<svg width="100%" height="100%" style="position: absolute; top: 0; left: 0;">
+						<polyline class="envelope-line" id="envelope17-line"></polyline>
+					</svg>
+					<div class="envelope-point" id="envelope17-point"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value17">0.00</div>
+		</div>
+
+		<!-- 18. Spectrum Bar Height -->
+		<div class="cell cell-3x1">
+			<div class="cell-header">18. Spectrum Bar Height</div>
+			<div class="cell-interactive">
+				<div class="spectrum" id="spectrum18"></div>
+			</div>
+			<div class="cell-value" id="value18">0.00</div>
+		</div>
+
+		<!-- 19. Two-Point Distance -->
+		<div class="cell cell-3x3">
+			<div class="cell-header">19. Two-Point Distance</div>
+			<div class="cell-interactive">
+				<div class="two-point" id="twopoint19">
+					<svg width="100%" height="100%" style="position: absolute; top: 0; left: 0;">
+						<line class="two-point-line" id="twopoint19-line"></line>
+					</svg>
+					<div class="two-point-dot" id="twopoint19-dot1"></div>
+					<div class="two-point-dot" id="twopoint19-dot2"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value19">0.00</div>
+		</div>
+
+		<!-- 20. Path Completion -->
+		<div class="cell cell-2x2">
+			<div class="cell-header">20. Path Completion</div>
+			<div class="cell-interactive">
+				<div class="path-container" id="path20">
+					<svg id="path20-svg" width="100%" height="100%" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet">
+						<path class="path-line" id="path20-line" d="M 20,80 Q 50,20 100,60 T 180,70"></path>
+						<path class="path-progress" id="path20-progress" d="M 20,80 Q 50,20 100,60 T 180,70"></path>
+					</svg>
+					<div class="path-handle" id="path20-handle"></div>
+				</div>
+			</div>
+			<div class="cell-value" id="value20">0.00</div>
+		</div>
+	</div>
+
+	<script>
+		// Helper functions
+		function clamp(value, min, max) {
+			return Math.max(min, Math.min(max, value));
+		}
+
+		function getMousePos(e, element) {
+			const rect = element.getBoundingClientRect();
+			return {
+				x: e.clientX - rect.left,
+				y: e.clientY - rect.top
+			};
+		}
+
+		function updateValue(id, value) {
+			document.getElementById(`value${id}`).textContent = value.toFixed(2);
+		}
+
+		// 1. Touch Strip
+		(function() {
+			const strip = document.getElementById('strip1');
+			const handle = document.getElementById('strip1-handle');
+			let isDragging = false;
+			let value = 0.5;
+
+			function updateHandle() {
+				const width = strip.offsetWidth;
+				handle.style.left = (value * width) + 'px';
+			}
+
+			strip.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				const pos = getMousePos(e, strip);
+				value = clamp(pos.x / strip.offsetWidth, 0, 1);
+				updateHandle();
+				updateValue(1, value);
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const pos = getMousePos(e, strip);
+				value = clamp(pos.x / strip.offsetWidth, 0, 1);
+				updateHandle();
+				updateValue(1, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updateHandle();
+		})();
+
+		// 2. Vertical Fader
+		(function() {
+			const fader = document.getElementById('fader2');
+			const handle = document.getElementById('fader2-handle');
+			let isDragging = false;
+			let value = 0.5;
+
+			function updateHandle() {
+				const height = fader.offsetHeight;
+				handle.style.top = ((1 - value) * height) + 'px';
+			}
+
+			fader.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				const pos = getMousePos(e, fader);
+				value = clamp(1 - (pos.y / fader.offsetHeight), 0, 1);
+				updateHandle();
+				updateValue(2, value);
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const pos = getMousePos(e, fader);
+				value = clamp(1 - (pos.y / fader.offsetHeight), 0, 1);
+				updateHandle();
+				updateValue(2, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updateHandle();
+		})();
+
+		// 3. Color Gradient Selector
+		(function() {
+			const gradient = document.getElementById('gradient3');
+			const marker = document.getElementById('gradient3-marker');
+			let isDragging = false;
+			let value = 0.5;
+			let beatFlash = false;
+
+			// Interpolate between two colors
+			function interpolateColor(color1, color2, t) {
+				function hexToRgb(hex) {
+					const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+					return result ? {
+						r: parseInt(result[1], 16),
+						g: parseInt(result[2], 16),
+						b: parseInt(result[3], 16)
+					} : null;
+				}
+				const c1 = hexToRgb(color1);
+				const c2 = hexToRgb(color2);
+				if (!c1 || !c2) return 'rgb(128, 128, 128)';
+				const r = Math.round(c1.r + (c2.r - c1.r) * t);
+				const g = Math.round(c1.g + (c2.g - c1.g) * t);
+				const b = Math.round(c1.b + (c2.b - c1.b) * t);
+				return `rgb(${r}, ${g}, ${b})`;
+			}
+
+			function getOppositeColor(rgbString) {
+				// Parse rgb(r, g, b) string
+				const match = rgbString.match(/rgb\((\d+),\s*(\d+),\s*(\d+)\)/);
+				if (!match) return '#fff';
+				const r = parseInt(match[1]);
+				const g = parseInt(match[2]);
+				const b = parseInt(match[3]);
+				// Calculate luminance
+				const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+				// Return opposite: if light background, return dark; if dark, return light
+				return luminance > 0.5 ? '#1a1a1a' : '#e0e0e0';
+			}
+
+			function updateMarker() {
+				marker.style.left = (value * 100) + '%';
+				
+				// Calculate background color at marker position
+				const bgColor = interpolateColor('#1a1a1a', '#e0e0e0', value);
+				// Get opposite color
+				const oppositeColor = getOppositeColor(bgColor);
+				marker.style.background = oppositeColor;
+				marker.style.color = oppositeColor;
+			}
+
+			// Beat flash effect (sync with sequencer at 500ms)
+			setInterval(() => {
+				beatFlash = !beatFlash;
+				marker.classList.toggle('flash', beatFlash);
+			}, 500);
+
+			gradient.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				const pos = getMousePos(e, gradient);
+				value = clamp(pos.x / gradient.offsetWidth, 0, 1);
+				updateMarker();
+				updateValue(3, value);
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const pos = getMousePos(e, gradient);
+				value = clamp(pos.x / gradient.offsetWidth, 0, 1);
+				updateMarker();
+				updateValue(3, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updateMarker();
+		})();
+
+		// 4. Overlapping Shapes
+		(function() {
+			const container = document.getElementById('shapes4');
+			const base = document.getElementById('shape4-base');
+			const drag = document.getElementById('shape4-drag');
+			const overlap = document.getElementById('shape4-overlap');
+			let isDragging = false;
+			let value = 0.5;
+
+			function calculateOverlap() {
+				const baseRect = base.getBoundingClientRect();
+				const dragRect = drag.getBoundingClientRect();
+				const containerRect = container.getBoundingClientRect();
+
+				const baseLeft = baseRect.left - containerRect.left;
+				const baseTop = baseRect.top - containerRect.top;
+				const baseRight = baseLeft + baseRect.width;
+				const baseBottom = baseTop + baseRect.height;
+				
+				const dragLeft = dragRect.left - containerRect.left;
+				const dragTop = dragRect.top - containerRect.top;
+				const dragRight = dragLeft + dragRect.width;
+				const dragBottom = dragTop + dragRect.height;
+
+				// Check if circle is fully inside square
+				const circleCenterX = dragLeft + dragRect.width / 2;
+				const circleCenterY = dragTop + dragRect.height / 2;
+				const circleRadius = dragRect.width / 2;
+				
+				const isFullyInside = 
+					(circleCenterX - circleRadius >= baseLeft) &&
+					(circleCenterX + circleRadius <= baseRight) &&
+					(circleCenterY - circleRadius >= baseTop) &&
+					(circleCenterY + circleRadius <= baseBottom);
+
+				if (isFullyInside) {
+					// Show overlap covering the entire circle
+					overlap.style.left = dragLeft + 'px';
+					overlap.style.top = dragTop + 'px';
+					overlap.style.width = dragRect.width + 'px';
+					overlap.style.height = dragRect.height + 'px';
+					overlap.style.borderRadius = '50%';
+					overlap.style.display = 'block';
+					return 1.0;
+				}
+
+				// Calculate overlap area
+				const overlapLeft = Math.max(baseLeft, dragLeft);
+				const overlapTop = Math.max(baseTop, dragTop);
+				const overlapRight = Math.min(baseRight, dragRight);
+				const overlapBottom = Math.min(baseBottom, dragBottom);
+
+				if (overlapRight <= overlapLeft || overlapBottom <= overlapTop) {
+					overlap.style.display = 'none';
+					return 0;
+				}
+
+				// Show overlap area
+				overlap.style.left = overlapLeft + 'px';
+				overlap.style.top = overlapTop + 'px';
+				overlap.style.width = (overlapRight - overlapLeft) + 'px';
+				overlap.style.height = (overlapBottom - overlapTop) + 'px';
+				overlap.style.borderRadius = '0';
+				overlap.style.display = 'block';
+
+				const overlapArea = (overlapRight - overlapLeft) * (overlapBottom - overlapTop);
+				const dragArea = dragRect.width * dragRect.height;
+				return overlapArea / dragArea;
+			}
+
+			function updateOverlapValue() {
+				value = calculateOverlap();
+				updateValue(4, value);
+			}
+
+			// Beat flash effect on base square (sync with sequencer at 500ms)
+			setInterval(() => {
+				base.classList.toggle('flash');
+			}, 500);
+
+			drag.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				const startPos = getMousePos(e, container);
+				const dragLeft = drag.offsetLeft;
+				const dragTop = drag.offsetTop;
+
+				function onMove(e) {
+					const pos = getMousePos(e, container);
+					const newLeft = clamp(dragLeft + (pos.x - startPos.x), 0, container.offsetWidth - drag.offsetWidth);
+					const newTop = clamp(dragTop + (pos.y - startPos.y), 0, container.offsetHeight - drag.offsetHeight);
+					drag.style.left = newLeft + 'px';
+					drag.style.top = newTop + 'px';
+					updateOverlapValue();
+					calculateOverlap(); // Update overlap visualization
+				}
+
+				document.addEventListener('mousemove', onMove);
+				document.addEventListener('mouseup', () => {
+					isDragging = false;
+					document.removeEventListener('mousemove', onMove);
+				}, { once: true });
+			});
+
+			// Initial position
+			drag.style.left = (container.offsetWidth / 2 - drag.offsetWidth / 2) + 'px';
+			drag.style.top = (container.offsetHeight / 2 - drag.offsetHeight / 2) + 'px';
+			overlap.style.display = 'none';
+			updateOverlapValue();
+			calculateOverlap(); // Initial overlap visualization
+		})();
+
+		// 5. Rotary Knob
+		(function() {
+			const knob = document.getElementById('knob5');
+			const indicator = document.getElementById('knob5-indicator');
+			let isDragging = false;
+			let value = 0.5;
+			let lastAngle = 0;
+
+			function updateIndicator() {
+				const angle = value * 360 - 90;
+				indicator.style.transform = `translateX(-50%) rotate(${angle}deg)`;
+			}
+
+			function getAngle(e, element) {
+				const rect = element.getBoundingClientRect();
+				const centerX = rect.left + rect.width / 2;
+				const centerY = rect.top + rect.height / 2;
+				const angle = Math.atan2(e.clientY - centerY, e.clientX - centerX) * 180 / Math.PI;
+				return (angle + 90 + 360) % 360;
+			}
+
+			knob.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				lastAngle = getAngle(e, knob);
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const angle = getAngle(e, knob);
+				let delta = angle - lastAngle;
+				if (delta > 180) delta -= 360;
+				if (delta < -180) delta += 360;
+				value = clamp(value + delta / 360, 0, 1);
+				lastAngle = angle;
+				updateIndicator();
+				updateValue(5, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updateIndicator();
+		})();
+
+		// 6. Circular Progress Ring
+		(function() {
+			const ring = document.getElementById('ring6');
+			const arc = document.getElementById('ring6-arc');
+			const handle = document.getElementById('ring6-handle');
+			let isDragging = false;
+			let value = 0.5;
+			const radius = 50;
+
+			function updateRing() {
+				const angle = value * 360 - 90;
+				const centerX = ring.offsetWidth / 2;
+				const centerY = ring.offsetHeight / 2;
+				const x = centerX + centerX * Math.cos(angle * Math.PI / 180);
+				const y = centerY + centerY * Math.sin(angle * Math.PI / 180);
+				handle.style.left = x + 'px';
+				handle.style.top = y + 'px';
+
+				// Create pizza slice arc
+				const startAngle = -90;
+				const endAngle = startAngle + (value * 360);
+				const largeArc = value > 0.5 ? 1 : 0;
+				const startX = centerX + centerX * Math.cos(startAngle * Math.PI / 180);
+				const startY = centerY + centerY * Math.sin(startAngle * Math.PI / 180);
+				const endX = centerX + centerX * Math.cos(endAngle * Math.PI / 180);
+				const endY = centerY + centerY * Math.sin(endAngle * Math.PI / 180);
+				
+				const pathData = `M ${centerX},${centerY} L ${startX},${startY} A ${centerX},${centerY} 0 ${largeArc},1 ${endX},${endY} Z`;
+				arc.setAttribute('d', pathData);
+			}
+
+			function getAngle(e, element) {
+				const rect = element.getBoundingClientRect();
+				const centerX = rect.left + rect.width / 2;
+				const centerY = rect.top + rect.height / 2;
+				const angle = Math.atan2(e.clientY - centerY, e.clientX - centerX) * 180 / Math.PI;
+				return (angle + 90 + 360) % 360;
+			}
+
+			ring.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				value = clamp(getAngle(e, ring) / 360, 0, 1);
+				updateRing();
+				updateValue(6, value);
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				value = clamp(getAngle(e, ring) / 360, 0, 1);
+				updateRing();
+				updateValue(6, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updateRing();
+		})();
+
+		// 7. Resizable Circle
+		(function() {
+			const container = document.getElementById('resize7');
+			const circle = document.getElementById('resize7-shape');
+			const handle = document.getElementById('resize7-handle');
+			let isDragging = false;
+			let value = 0.5;
+			const minSize = 20;
+			const maxSize = 120;
+
+			function updateCircle() {
+				const size = minSize + value * (maxSize - minSize);
+				circle.style.width = size + 'px';
+				circle.style.height = size + 'px';
+				circle.style.left = '50%';
+				circle.style.top = '50%';
+				circle.style.transform = 'translate(-50%, -50%)';
+				const angle = 45 * Math.PI / 180;
+				const radius = size / 2;
+				handle.style.left = (container.offsetWidth / 2 + radius * Math.cos(angle)) + 'px';
+				handle.style.top = (container.offsetHeight / 2 + radius * Math.sin(angle)) + 'px';
+			}
+
+			handle.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				e.stopPropagation();
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const rect = container.getBoundingClientRect();
+				const centerX = rect.left + rect.width / 2;
+				const centerY = rect.top + rect.height / 2;
+				const distance = Math.sqrt(Math.pow(e.clientX - centerX, 2) + Math.pow(e.clientY - centerY, 2));
+				value = clamp((distance - minSize) / (maxSize - minSize), 0, 1);
+				updateCircle();
+				updateValue(7, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updateCircle();
+		})();
+
+		// 8. XY Pad
+		(function() {
+			const pad = document.getElementById('xypad8');
+			const point = document.getElementById('xypad8-point');
+			const lineX = document.getElementById('xypad8-line-x');
+			const lineY = document.getElementById('xypad8-line-y');
+			let isDragging = false;
+			let value = 0.5;
+			let x = 0.5;
+			let y = 0.5;
+
+			function updatePoint() {
+				const padX = x * pad.offsetWidth;
+				const padY = (1 - y) * pad.offsetHeight; // Invert Y so top is 1
+				point.style.left = clamp(padX, 0, pad.offsetWidth) + 'px';
+				point.style.top = clamp(padY, 0, pad.offsetHeight) + 'px';
+				
+				// Update lines to axes
+				lineX.setAttribute('x1', padX);
+				lineX.setAttribute('y1', padY);
+				lineX.setAttribute('x2', padX);
+				lineX.setAttribute('y2', pad.offsetHeight);
+				
+				lineY.setAttribute('x1', padX);
+				lineY.setAttribute('y1', padY);
+				lineY.setAttribute('x2', 0);
+				lineY.setAttribute('y2', padY);
+				
+				value = x * y; // Area under curve
+				updateValue(8, value);
+			}
+
+			pad.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				const pos = getMousePos(e, pad);
+				x = clamp(pos.x / pad.offsetWidth, 0, 1);
+				y = clamp(1 - (pos.y / pad.offsetHeight), 0, 1); // Invert Y
+				updatePoint();
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const pos = getMousePos(e, pad);
+				x = clamp(pos.x / pad.offsetWidth, 0, 1);
+				y = clamp(1 - (pos.y / pad.offsetHeight), 0, 1); // Invert Y
+				updatePoint();
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			updatePoint();
+		})();
+
+		// 10. Radial Distance
+		(function() {
+			const radial = document.getElementById('radial10');
+			const circle = document.getElementById('radial10-circle');
+			const point = document.getElementById('radial10-point');
+			let isDragging = false;
+			let value = 1.0; // Start at center = 1.0
+
+			function updateCircle() {
+				const centerX = radial.offsetWidth / 2;
+				const centerY = radial.offsetHeight / 2;
+				const svg = circle.ownerSVGElement;
+				const svgRect = svg.getBoundingClientRect();
+				const radialRect = radial.getBoundingClientRect();
+				
+				// Get point position
+				const pointRect = point.getBoundingClientRect();
+				const pointCenterX = pointRect.left + pointRect.width / 2;
+				const pointCenterY = pointRect.top + pointRect.height / 2;
+				const radialCenterX = radialRect.left + radialRect.width / 2;
+				const radialCenterY = radialRect.top + radialRect.height / 2;
+				
+				// Calculate distance from center to point
+				const distance = Math.sqrt(Math.pow(pointCenterX - radialCenterX, 2) + Math.pow(pointCenterY - radialCenterY, 2));
+				
+				// Convert to SVG coordinates
+				const scale = Math.min(svgRect.width / radialRect.width, svgRect.height / radialRect.height);
+				const svgCenterX = svgRect.width / 2;
+				const svgCenterY = svgRect.height / 2;
+				const svgRadius = distance * scale;
+				
+				circle.setAttribute('cx', svgCenterX);
+				circle.setAttribute('cy', svgCenterY);
+				circle.setAttribute('r', svgRadius);
+			}
+
+			function updatePoint() {
+				const centerX = radial.offsetWidth / 2;
+				const centerY = radial.offsetHeight / 2;
+				const radialRect = radial.getBoundingClientRect();
+				const pointRect = point.getBoundingClientRect();
+				const pointCenterX = pointRect.left + pointRect.width / 2;
+				const pointCenterY = pointRect.top + pointRect.height / 2;
+				const radialCenterX = radialRect.left + radialRect.width / 2;
+				const radialCenterY = radialRect.top + radialRect.height / 2;
+				
+				// Distance from center
+				const distance = Math.sqrt(Math.pow(pointCenterX - radialCenterX, 2) + Math.pow(pointCenterY - radialCenterY, 2));
+				
+				// Max distance is to edge of container
+				const maxDistance = Math.min(radialRect.width, radialRect.height) / 2;
+				
+				// Value is 1 at center, 0 at edge
+				value = clamp(1 - (distance / maxDistance), 0, 1);
+				
+				updateCircle();
+				updateValue(10, value);
+			}
+
+			radial.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				const pos = getMousePos(e, radial);
+				point.style.left = pos.x + 'px';
+				point.style.top = pos.y + 'px';
+				updatePoint();
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				const pos = getMousePos(e, radial);
+				point.style.left = pos.x + 'px';
+				point.style.top = pos.y + 'px';
+				updatePoint();
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			// Initialize point at center
+			const centerX = radial.offsetWidth / 2;
+			const centerY = radial.offsetHeight / 2;
+			point.style.left = centerX + 'px';
+			point.style.top = centerY + 'px';
+			
+			updatePoint();
+		})();
+
+		// 11. Incremental Counter
+		(function() {
+			const counter = document.getElementById('counter11');
+			let count = 0;
+			let value = 0;
+
+			counter.addEventListener('click', () => {
+				count = (count + 1) % 11;
+				value = count / 10;
+				counter.textContent = count;
+				updateValue(11, value);
+			});
+		})();
+
+		// 11b. Incremental Counter (Dots)
+		(function() {
+			const container = document.getElementById('counter11b');
+			let count = 0;
+			let value = 0;
+			const maxCount = 10;
+			const dots = [];
+
+			for (let i = 0; i < maxCount; i++) {
+				const dot = document.createElement('div');
+				dot.className = 'counter-dot';
+				container.appendChild(dot);
+				dots.push(dot);
+			}
+
+			function updateDots() {
+				dots.forEach((dot, i) => {
+					if (i < count) {
+						dot.classList.add('active');
+					} else {
+						dot.classList.remove('active');
+					}
+				});
+			}
+
+			container.addEventListener('click', () => {
+				count = (count + 1) % (maxCount + 1);
+				value = count / maxCount;
+				updateDots();
+				updateValue('11b', value);
+			});
+
+			updateDots();
+		})();
+
+		// 12. Grid Activation
+		(function() {
+			const grid = document.getElementById('grid12');
+			const size = 5;
+			const cells = [];
+
+			for (let i = 0; i < size * size; i++) {
+				const cell = document.createElement('div');
+				cell.className = 'grid-cell';
+				cell.dataset.index = i;
+				cell.addEventListener('click', () => {
+					cell.classList.toggle('active');
+					updateGridValue();
+					// Remove lit state if cell becomes inactive
+					if (!cell.classList.contains('active')) {
+						cell.classList.remove('lit');
+					}
+				});
+				grid.appendChild(cell);
+				cells.push(cell);
+			}
+
+			function updateGridValue() {
+				const active = cells.filter(c => c.classList.contains('active')).length;
+				const value = active / (size * size);
+				updateValue(12, value);
+			}
+
+			// Randomly light up active cells
+			function randomLightUp() {
+				// Remove all lit states
+				cells.forEach(cell => cell.classList.remove('lit'));
+				
+				// Get only active cells
+				const activeCells = cells.filter(cell => cell.classList.contains('active'));
+				
+				if (activeCells.length > 0) {
+					// Randomly select 1-3 active cells to light up
+					const numToLight = Math.min(Math.floor(Math.random() * 3) + 1, activeCells.length);
+					const shuffled = [...activeCells].sort(() => Math.random() - 0.5);
+					
+					for (let i = 0; i < numToLight && i < shuffled.length; i++) {
+						shuffled[i].classList.add('lit');
+					}
+				}
+
+				// Schedule next lighting with random delay
+				setTimeout(randomLightUp, Math.random() * 400 + 200);
+			}
+
+			// Initial lighting
+			randomLightUp();
+		})();
+
+		// 13. Step Sequencer
+		(function() {
+			const sequencer = document.getElementById('steps13');
+			const steps = [];
+			const stepCount = 8;
+			let currentStep = 0;
+
+			for (let i = 0; i < stepCount; i++) {
+				const step = document.createElement('div');
+				step.className = 'step';
+				step.dataset.index = i;
+				step.addEventListener('click', () => {
+					step.classList.toggle('active');
+					updateStepValue();
+					updateCurrentStep(); // Update lighting when toggled
+				});
+				sequencer.appendChild(step);
+				steps.push(step);
+			}
+
+			function updateStepValue() {
+				const active = steps.filter(s => s.classList.contains('active')).length;
+				const value = active / stepCount;
+				updateValue(13, value);
+			}
+
+			function updateCurrentStep() {
+				// Remove lit state from all steps
+				steps.forEach(step => step.classList.remove('lit'));
+				
+				// Only light up the current step if it's active
+				if (steps[currentStep].classList.contains('active')) {
+					steps[currentStep].classList.add('lit');
+				}
+				
+				// Update current indicator
+				steps.forEach((step, i) => {
+					step.classList.toggle('current', i === currentStep);
+				});
+			}
+
+			// Auto-step sequencer
+			setInterval(() => {
+				currentStep = (currentStep + 1) % stepCount;
+				updateCurrentStep();
+			}, 500); // Step every 500ms
+
+			updateCurrentStep();
+		})();
+
+		// 14. Object Transfer
+		(function() {
+			const unused = document.getElementById('transfer14-unused');
+			const used = document.getElementById('transfer14-used');
+			const gridSize = 3;
+			const totalObjects = gridSize * gridSize;
+			let draggedObject = null;
+			let draggedFromPile = null;
+
+			// Create 3x3 grid of objects in unused pile
+			for (let i = 0; i < totalObjects; i++) {
+				const obj = document.createElement('div');
+				obj.className = 'transfer-object';
+				unused.appendChild(obj);
+			}
+
+			function updateTransferValue() {
+				const transferred = used.querySelectorAll('.transfer-object').length;
+				const value = transferred / totalObjects;
+				updateValue(14, value);
+			}
+
+			unused.addEventListener('mousedown', (e) => {
+				const obj = e.target.closest('.transfer-object');
+				if (!obj) return;
+				draggedObject = obj;
+				draggedFromPile = unused;
+				obj.style.opacity = '0.5';
+				obj.style.position = 'fixed';
+				obj.style.left = e.clientX - obj.offsetWidth / 2 + 'px';
+				obj.style.top = e.clientY - obj.offsetHeight / 2 + 'px';
+				obj.style.zIndex = '1000';
+				e.preventDefault();
+			});
+
+			used.addEventListener('mousedown', (e) => {
+				const obj = e.target.closest('.transfer-object');
+				if (!obj) return;
+				draggedObject = obj;
+				draggedFromPile = used;
+				obj.style.opacity = '0.5';
+				obj.style.position = 'fixed';
+				obj.style.left = e.clientX - obj.offsetWidth / 2 + 'px';
+				obj.style.top = e.clientY - obj.offsetHeight / 2 + 'px';
+				obj.style.zIndex = '1000';
+				e.preventDefault();
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!draggedObject) return;
+				draggedObject.style.left = e.clientX - draggedObject.offsetWidth / 2 + 'px';
+				draggedObject.style.top = e.clientY - draggedObject.offsetHeight / 2 + 'px';
+			});
+
+			document.addEventListener('mouseup', (e) => {
+				if (!draggedObject) return;
+				
+				const usedRect = used.getBoundingClientRect();
+				const unusedRect = unused.getBoundingClientRect();
+				const objCenterX = e.clientX;
+				const objCenterY = e.clientY;
+
+				let targetPile = null;
+				if (objCenterX >= usedRect.left && objCenterX <= usedRect.right &&
+					objCenterY >= usedRect.top && objCenterY <= usedRect.bottom) {
+					targetPile = used;
+				} else if (objCenterX >= unusedRect.left && objCenterX <= unusedRect.right &&
+					objCenterY >= unusedRect.top && objCenterY <= unusedRect.bottom) {
+					targetPile = unused;
+				}
+
+				if (targetPile) {
+					targetPile.appendChild(draggedObject);
+				} else {
+					// Return to original pile
+					draggedFromPile.appendChild(draggedObject);
+				}
+
+				draggedObject.style.opacity = '1';
+				draggedObject.style.position = '';
+				draggedObject.style.left = '';
+				draggedObject.style.top = '';
+				draggedObject.style.zIndex = '';
+				draggedObject = null;
+				draggedFromPile = null;
+				updateTransferValue();
+			});
+
+			updateTransferValue();
+		})();
+
+		// 15. Connection Patching
+		(function() {
+			const container = document.getElementById('patch15');
+			const svg = container.querySelector('svg');
+			const inputs = [];
+			const outputs = [];
+			const connections = [];
+			const inputCount = 4;
+			const outputCount = 4;
+
+			for (let i = 0; i < inputCount; i++) {
+				const input = document.createElement('div');
+				input.className = 'patch-input';
+				input.style.top = ((i + 1) * (100 / (inputCount + 1))) + '%';
+				input.dataset.index = i;
+				container.appendChild(input);
+				inputs.push(input);
+			}
+
+			for (let i = 0; i < outputCount; i++) {
+				const output = document.createElement('div');
+				output.className = 'patch-output';
+				output.style.top = ((i + 1) * (100 / (outputCount + 1))) + '%';
+				output.dataset.index = i;
+				container.appendChild(output);
+				outputs.push(output);
+			}
+
+			let selectedInput = null;
+			let selectedOutput = null;
+
+			function updateConnections() {
+				svg.innerHTML = '';
+				connections.forEach(conn => {
+					const inputRect = inputs[conn.input].getBoundingClientRect();
+					const outputRect = outputs[conn.output].getBoundingClientRect();
+					const containerRect = container.getBoundingClientRect();
+					const x1 = inputRect.right - containerRect.left;
+					const y1 = inputRect.top + inputRect.height / 2 - containerRect.top;
+					const x2 = outputRect.left - containerRect.left;
+					const y2 = outputRect.top + outputRect.height / 2 - containerRect.top;
+					const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+					line.setAttribute('x1', x1);
+					line.setAttribute('y1', y1);
+					line.setAttribute('x2', x2);
+					line.setAttribute('y2', y2);
+					line.setAttribute('class', 'patch-cable');
+					svg.appendChild(line);
+				});
+
+				const value = connections.length / (inputCount * outputCount);
+				updateValue(15, value);
+			}
+
+			function updateSelection() {
+				inputs.forEach((input, i) => {
+					if (i === selectedInput) {
+						input.classList.add('selected');
+					} else {
+						input.classList.remove('selected');
+					}
+				});
+				outputs.forEach((output, i) => {
+					if (i === selectedOutput) {
+						output.classList.add('selected');
+					} else {
+						output.classList.remove('selected');
+					}
+				});
+			}
+
+			inputs.forEach((input, i) => {
+				input.addEventListener('click', () => {
+					if (selectedOutput !== null) {
+						const existing = connections.findIndex(c => c.input === i && c.output === selectedOutput);
+						if (existing >= 0) {
+							connections.splice(existing, 1);
+						} else {
+							connections.push({ input: i, output: selectedOutput });
+						}
+						selectedInput = null;
+						selectedOutput = null;
+						updateSelection();
+						updateConnections();
+					} else {
+						selectedInput = i;
+						selectedOutput = null;
+						updateSelection();
+					}
+				});
+			});
+
+			outputs.forEach((output, i) => {
+				output.addEventListener('click', () => {
+					if (selectedInput !== null) {
+						const existing = connections.findIndex(c => c.input === selectedInput && c.output === i);
+						if (existing >= 0) {
+							connections.splice(existing, 1);
+						} else {
+							connections.push({ input: selectedInput, output: i });
+						}
+						selectedInput = null;
+						selectedOutput = null;
+						updateSelection();
+						updateConnections();
+					} else {
+						selectedInput = null;
+						selectedOutput = i;
+						updateSelection();
+					}
+				});
+			});
+		})();
+
+		// 17. Envelope Point
+		(function() {
+			const envelope = document.getElementById('envelope17');
+			const line = document.getElementById('envelope17-line');
+			const points = [];
+			const pointCount = 5;
+			let draggingIndex = null;
+			let value = 0.5;
+
+			// Create points
+			for (let i = 0; i < pointCount; i++) {
+				const point = document.createElement('div');
+				point.className = 'envelope-point';
+				point.dataset.index = i;
+				envelope.appendChild(point);
+				points.push(point);
+			}
+
+			function calculateArea() {
+				const width = envelope.offsetWidth;
+				const height = envelope.offsetHeight;
+				const pointPositions = points.map(p => ({
+					x: parseFloat(p.style.left) || (width * (parseInt(p.dataset.index) / (pointCount - 1))),
+					y: parseFloat(p.style.top) || (height * 0.5)
+				}));
+
+				// Calculate area under curve using trapezoidal rule
+				let area = 0;
+				for (let i = 0; i < pointPositions.length - 1; i++) {
+					const x1 = pointPositions[i].x;
+					const y1 = height - pointPositions[i].y; // Invert Y
+					const x2 = pointPositions[i + 1].x;
+					const y2 = height - pointPositions[i + 1].y; // Invert Y
+					area += ((x2 - x1) * (y1 + y2)) / 2;
+				}
+				const maxArea = width * height;
+				value = clamp(area / maxArea, 0, 1);
+			}
+
+			function updateEnvelope() {
+				const width = envelope.offsetWidth;
+				const height = envelope.offsetHeight;
+				const pointPositions = points.map((p, i) => ({
+					x: parseFloat(p.style.left) || (width * (i / (pointCount - 1))),
+					y: parseFloat(p.style.top) || (height * 0.5)
+				}));
+
+				const pointsStr = pointPositions.map(p => `${p.x},${p.y}`).join(' ');
+				line.setAttribute('points', pointsStr);
+
+				calculateArea();
+				updateValue(17, value);
+			}
+
+			points.forEach((point, index) => {
+				point.addEventListener('mousedown', (e) => {
+					draggingIndex = index;
+					e.stopPropagation();
+				});
+			});
+
+			envelope.addEventListener('mousemove', (e) => {
+				if (draggingIndex === null) return;
+				const pos = getMousePos(e, envelope);
+				points[draggingIndex].style.left = clamp(pos.x, 0, envelope.offsetWidth) + 'px';
+				points[draggingIndex].style.top = clamp(pos.y, 0, envelope.offsetHeight) + 'px';
+				updateEnvelope();
+			});
+
+			document.addEventListener('mouseup', () => {
+				draggingIndex = null;
+			});
+
+			// Initialize points after a short delay to ensure container has dimensions
+			setTimeout(() => {
+				points.forEach((point, i) => {
+					const width = envelope.offsetWidth;
+					const height = envelope.offsetHeight;
+					point.style.left = (width * (i / (pointCount - 1))) + 'px';
+					point.style.top = (height * (0.3 + i * 0.2)) + 'px';
+				});
+				updateEnvelope();
+			}, 10);
+		})();
+
+		// 18. Spectrum Bar Height
+		(function() {
+			const spectrum = document.getElementById('spectrum18');
+			const bars = [];
+			const barCount = 10;
+
+			for (let i = 0; i < barCount; i++) {
+				const bar = document.createElement('div');
+				bar.className = 'spectrum-bar';
+				bar.style.height = '20px';
+				spectrum.appendChild(bar);
+				bars.push(bar);
+
+				let isDragging = false;
+				let startY = 0;
+				let startHeight = 0;
+
+				function onBarMove(e) {
+					if (!isDragging) return;
+					const delta = startY - e.clientY;
+					const newHeight = clamp(startHeight + delta, 5, spectrum.offsetHeight - 10);
+					bar.style.height = newHeight + 'px';
+					updateSpectrumValue();
+				}
+
+				function onBarUp() {
+					if (isDragging) {
+						isDragging = false;
+						document.removeEventListener('mousemove', onBarMove);
+						document.removeEventListener('mouseup', onBarUp);
+					}
+				}
+
+				bar.addEventListener('mousedown', (e) => {
+					isDragging = true;
+					startY = e.clientY;
+					startHeight = parseFloat(bar.style.height) || 20;
+					e.preventDefault();
+					e.stopPropagation();
+					document.addEventListener('mousemove', onBarMove);
+					document.addEventListener('mouseup', onBarUp, { once: true });
+				});
+			}
+
+			function updateSpectrumValue() {
+				const maxHeight = spectrum.offsetHeight - 10;
+				const heights = Array.from(bars).map(b => parseFloat(b.style.height) || 20);
+				const maxBarHeight = Math.max(...heights);
+				const value = maxBarHeight / maxHeight;
+				updateValue(18, value);
+			}
+		})();
+
+		// 19. Two-Point Distance
+		(function() {
+			const container = document.getElementById('twopoint19');
+			const dot1 = document.getElementById('twopoint19-dot1');
+			const dot2 = document.getElementById('twopoint19-dot2');
+			const line = document.getElementById('twopoint19-line');
+			let dragging = null;
+			let value = 0.5;
+
+			function updateDistance() {
+				const rect = container.getBoundingClientRect();
+				const x1 = parseFloat(dot1.style.left) || (rect.width * 0.3);
+				const y1 = parseFloat(dot1.style.top) || (rect.height * 0.5);
+				const x2 = parseFloat(dot2.style.left) || (rect.width * 0.7);
+				const y2 = parseFloat(dot2.style.top) || (rect.height * 0.5);
+
+				const distance = Math.sqrt(Math.pow(x2 - x1, 2) + Math.pow(y2 - y1, 2));
+				const maxDistance = Math.sqrt(Math.pow(rect.width, 2) + Math.pow(rect.height, 2));
+				value = clamp(distance / maxDistance, 0, 1);
+
+				line.setAttribute('x1', x1);
+				line.setAttribute('y1', y1);
+				line.setAttribute('x2', x2);
+				line.setAttribute('y2', y2);
+
+				updateValue(19, value);
+			}
+
+			[dot1, dot2].forEach((dot, index) => {
+				dot.addEventListener('mousedown', (e) => {
+					dragging = index;
+					e.preventDefault();
+				});
+			});
+
+			container.addEventListener('mousemove', (e) => {
+				if (dragging === null) return;
+				const pos = getMousePos(e, container);
+				const dot = dragging === 0 ? dot1 : dot2;
+				dot.style.left = clamp(pos.x, 0, container.offsetWidth) + 'px';
+				dot.style.top = clamp(pos.y, 0, container.offsetHeight) + 'px';
+				updateDistance();
+			});
+
+			document.addEventListener('mouseup', () => {
+				dragging = null;
+			});
+
+			dot1.style.left = (container.offsetWidth * 0.3) + 'px';
+			dot1.style.top = (container.offsetHeight * 0.5) + 'px';
+			dot2.style.left = (container.offsetWidth * 0.7) + 'px';
+			dot2.style.top = (container.offsetHeight * 0.5) + 'px';
+			updateDistance();
+		})();
+
+		// 20. Path Completion
+		(function() {
+			const container = document.getElementById('path20');
+			const svg = document.getElementById('path20-svg');
+			const pathLine = document.getElementById('path20-line');
+			const pathProgress = document.getElementById('path20-progress');
+			const handle = document.getElementById('path20-handle');
+			let isDragging = false;
+			let value = 0.5;
+
+			const pathLength = pathLine.getTotalLength();
+			const viewBox = { width: 200, height: 100 };
+
+			function updateHandle() {
+				// Get point along path in SVG coordinates
+				const point = pathLine.getPointAtLength(value * pathLength);
+				
+				// Get container and SVG dimensions
+				const containerRect = container.getBoundingClientRect();
+				const svgRect = svg.getBoundingClientRect();
+				
+				// Calculate the actual SVG viewBox scaling
+				const svgAspect = viewBox.width / viewBox.height;
+				const svgRectAspect = svgRect.width / svgRect.height;
+				
+				let scale, offsetX, offsetY;
+				if (svgRectAspect > svgAspect) {
+					// SVG is wider, fit to height
+					scale = svgRect.height / viewBox.height;
+					offsetX = (svgRect.width - viewBox.width * scale) / 2;
+					offsetY = 0;
+				} else {
+					// SVG is taller, fit to width
+					scale = svgRect.width / viewBox.width;
+					offsetX = 0;
+					offsetY = (svgRect.height - viewBox.height * scale) / 2;
+				}
+				
+				// Convert SVG point to container pixel coordinates
+				const containerX = (point.x * scale) + offsetX + (svgRect.left - containerRect.left);
+				const containerY = (point.y * scale) + offsetY + (svgRect.top - containerRect.top);
+				
+				// Position handle
+				handle.style.left = containerX + 'px';
+				handle.style.top = containerY + 'px';
+
+				// Update progress line
+				pathProgress.setAttribute('d', pathLine.getAttribute('d'));
+				pathProgress.setAttribute('stroke-dasharray', pathLength);
+				pathProgress.setAttribute('stroke-dashoffset', pathLength - (value * pathLength));
+			}
+
+			function getValueFromMouse(e) {
+				const containerRect = container.getBoundingClientRect();
+				const svgRect = svg.getBoundingClientRect();
+				
+				// Mouse position relative to container
+				const mouseX = e.clientX - containerRect.left;
+				const mouseY = e.clientY - containerRect.top;
+				
+				// Calculate the actual SVG viewBox scaling (same as in updateHandle)
+				const svgAspect = viewBox.width / viewBox.height;
+				const svgRectAspect = svgRect.width / svgRect.height;
+				
+				let scale, offsetX, offsetY;
+				if (svgRectAspect > svgAspect) {
+					scale = svgRect.height / viewBox.height;
+					offsetX = (svgRect.width - viewBox.width * scale) / 2;
+					offsetY = 0;
+				} else {
+					scale = svgRect.width / viewBox.width;
+					offsetX = 0;
+					offsetY = (svgRect.height - viewBox.height * scale) / 2;
+				}
+				
+				// Convert container coordinates to SVG coordinates
+				const svgX = (mouseX - offsetX - (svgRect.left - containerRect.left)) / scale;
+				const svgY = (mouseY - offsetY - (svgRect.top - containerRect.top)) / scale;
+				
+				// Find closest point on path
+				let minDistance = Infinity;
+				let closestT = 0;
+
+				for (let t = 0; t <= 1; t += 0.005) {
+					const point = pathLine.getPointAtLength(t * pathLength);
+					const distance = Math.sqrt(Math.pow(svgX - point.x, 2) + Math.pow(svgY - point.y, 2));
+					if (distance < minDistance) {
+						minDistance = distance;
+						closestT = t;
+					}
+				}
+
+				return closestT;
+			}
+
+			container.addEventListener('mousedown', (e) => {
+				isDragging = true;
+				value = clamp(getValueFromMouse(e), 0, 1);
+				updateHandle();
+				updateValue(20, value);
+			});
+
+			document.addEventListener('mousemove', (e) => {
+				if (!isDragging) return;
+				value = clamp(getValueFromMouse(e), 0, 1);
+				updateHandle();
+				updateValue(20, value);
+			});
+
+			document.addEventListener('mouseup', () => {
+				isDragging = false;
+			});
+
+			// Initial update
+			setTimeout(() => {
+				updateHandle();
+			}, 10);
+		})();
+	</script>
+</body>
+</html>
